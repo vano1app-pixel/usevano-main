@@ -2449,6 +2449,10 @@
   gap: 18px;
 }
 .vp-enquiry-wa {
-  margin: 6px 0 18px;
-  align-self: flex-start;
+  display: flex;
+  width: fit-content;
+  margin: 8px 0 16px;
+}
+.vp-enquiry-success .vp-enquiry-wa + .vp-text-link {
+  display: flex;
 }
