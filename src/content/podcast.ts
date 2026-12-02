@@ -1,5 +1,5 @@
 // Public sources and verification limits: docs/podcast-design-brief.md.
-export const ORIGIN = "https://vanojobs.com";
+export const ORIGIN = "https://vanopodcast.com";
 export const SHOW = {
   name: "VANO Podcast",
   hosts: "Ayush Puri & Michael Okocha",

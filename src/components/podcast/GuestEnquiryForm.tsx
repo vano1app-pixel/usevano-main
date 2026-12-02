@@ -4,8 +4,13 @@ import { ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import {
   EMPTY_ENQUIRY,
   RECORDING_OPTIONS,
+  TIME_OPTIONS,
   enquiryWhatsAppUrl,
+  formatBookingDate,
+  latestBookableDate,
   recordingLabel,
+  timeLabel,
+  todayInDublin,
   validateEnquiry,
   type EnquiryErrors,
   type PodcastEnquiry,
@@ -111,29 +116,23 @@ export default function GuestEnquiryForm() {
   return (
     <section className="vp-wrap vp-enquiry-layout">
       <aside className="vp-enquiry-aside">
-        <p className="vp-kicker">From an idea to an episode</p>
+        <p className="vp-kicker">Book your episode</p>
         <h2>Let’s hear your story.</h2>
-        <p>
-          Choose how you’d like to record and tell Ayush what you have in mind.
-        </p>
+        <p>Pick a time, tell us what you’re building, and we’ll take it from there.</p>
         <ol>
           <li>
-            <strong>Send your idea.</strong>
-            <span>Your enquiry goes directly to Ayush’s inbox.</span>
+            <strong>Pick a time.</strong>
+            <span>Video call from anywhere, or in person in Galway.</span>
           </li>
           <li>
-            <strong>Talk it through.</strong>
+            <strong>We call you.</strong>
             <span>
-              We’ll reply to the email you provide to discuss the story, timing
-              and any costs.
+              Michael rings you to confirm the date and talk through your story.
             </span>
           </li>
           <li>
-            <strong>Agree the details.</strong>
-            <span>
-              Digital from anywhere, or in person in Galway. Nothing is booked
-              until we agree.
-            </span>
+            <strong>We record.</strong>
+            <span>Nothing is booked until we’ve spoken and agreed it.</span>
           </li>
         </ol>
       </aside>
@@ -146,17 +145,23 @@ export default function GuestEnquiryForm() {
             ref={outcome}
           >
             <Check size={28} aria-hidden="true" />
-            <p className="vp-kicker">Enquiry submitted / {reference}</p>
+            <p className="vp-kicker">Request sent / {reference}</p>
             <h2>Your story starts here.</h2>
             <p>
-              Thanks, {values.name}. Your enquiry has been submitted for Ayush
-              to review. We’ll reply to <strong>{values.email}</strong> to
-              discuss it.
+              Thanks, {values.name}. Michael will call you on{" "}
+              <strong>{values.phone}</strong> to confirm your time.
             </p>
-            <p className="vp-enquiry-format">{recordingLabel(values.format)}</p>
+            <p className="vp-enquiry-format">
+              {recordingLabel(values.format)} ·{" "}
+              {formatBookingDate(values.preferredDate)},{" "}
+              {timeLabel(values.timeOfDay).toLowerCase()}
+              {values.backupDate
+                ? ` · backup ${formatBookingDate(values.backupDate)}`
+                : ""}
+            </p>
             <p>
-              This is an enquiry, not a confirmed booking. We’ll agree the
-              recording details and any costs together.
+              This is a request, not a confirmed booking. We’ll agree the
+              details on the call.
             </p>
             <button
               className="vp-text-link"
@@ -191,7 +196,8 @@ export default function GuestEnquiryForm() {
                 }
               >
                 <legend>
-                  How would you like to record? <span>Required</span>
+                  <b className="vp-step">1</b> How would you like to record?{" "}
+                  <span>Required</span>
                 </legend>
                 <div>
                   {RECORDING_OPTIONS.map((option) => (
@@ -219,6 +225,74 @@ export default function GuestEnquiryForm() {
                 </div>
                 {error("format")}
               </fieldset>
+              <fieldset className="vp-enquiry-group">
+                <legend>
+                  <b className="vp-step">2</b> When suits you?
+                </legend>
+                <div className="vp-enquiry-row">
+                  <label htmlFor="enquiry-preferredDate">
+                    First choice
+                    <input
+                      {...inputProps("preferredDate")}
+                      type="date"
+                      required
+                      min={todayInDublin()}
+                      max={latestBookableDate()}
+                      value={values.preferredDate}
+                      onChange={(e) => change("preferredDate", e.target.value)}
+                    />
+                    {error("preferredDate")}
+                  </label>
+                  <label htmlFor="enquiry-backupDate">
+                    Backup date <span>Optional</span>
+                    <input
+                      {...inputProps("backupDate")}
+                      type="date"
+                      min={todayInDublin()}
+                      max={latestBookableDate()}
+                      value={values.backupDate}
+                      onChange={(e) => change("backupDate", e.target.value)}
+                    />
+                    {error("backupDate")}
+                  </label>
+                </div>
+                <fieldset
+                  className="vp-time-choice"
+                  aria-describedby={
+                    errors.timeOfDay ? "enquiry-timeOfDay-error" : undefined
+                  }
+                >
+                  <legend>Time of day <span>Irish time</span></legend>
+                  <div>
+                    {TIME_OPTIONS.map((option) => (
+                      <label
+                        key={option.value}
+                        className={
+                          values.timeOfDay === option.value ? "is-selected" : ""
+                        }
+                      >
+                        <input
+                          type="radio"
+                          name="timeOfDay"
+                          value={option.value}
+                          checked={values.timeOfDay === option.value}
+                          onChange={() => change("timeOfDay", option.value)}
+                          aria-invalid={Boolean(errors.timeOfDay)}
+                        />
+                        <span>
+                          <strong>{option.label}</strong>
+                          <small>{option.detail}</small>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  {error("timeOfDay")}
+                </fieldset>
+              </fieldset>
+              <fieldset className="vp-enquiry-group">
+                <legend>
+                  <b className="vp-step">3</b> About you
+                </legend>
               <div className="vp-enquiry-row">
                 <label htmlFor="enquiry-name">
                   Your name
@@ -232,6 +306,23 @@ export default function GuestEnquiryForm() {
                   />
                   {error("name")}
                 </label>
+                <label htmlFor="enquiry-phone">
+                  Phone number
+                  <input
+                    {...inputProps("phone")}
+                    required
+                    type="tel"
+                    autoComplete="tel"
+                    inputMode="tel"
+                    maxLength={24}
+                    placeholder="089 123 4567"
+                    value={values.phone}
+                    onChange={(e) => change("phone", e.target.value)}
+                  />
+                  {error("phone")}
+                </label>
+              </div>
+              <div className="vp-enquiry-row">
                 <label htmlFor="enquiry-email">
                   Email address
                   <input
@@ -245,8 +336,6 @@ export default function GuestEnquiryForm() {
                   />
                   {error("email")}
                 </label>
-              </div>
-              <div className="vp-enquiry-row">
                 <label htmlFor="enquiry-business">
                   Business or project <span>Optional</span>
                   <input
@@ -258,7 +347,8 @@ export default function GuestEnquiryForm() {
                   />
                   {error("business")}
                 </label>
-                <label htmlFor="enquiry-website">
+              </div>
+              <label htmlFor="enquiry-website">
                   Website or social profile <span>Optional</span>
                   <input
                     {...inputProps("website")}
@@ -273,7 +363,11 @@ export default function GuestEnquiryForm() {
                   />
                   {error("website")}
                 </label>
-              </div>
+              </fieldset>
+              <fieldset className="vp-enquiry-group">
+                <legend>
+                  <b className="vp-step">4</b> Your story
+                </legend>
               <label htmlFor="enquiry-idea">
                 What would you like to talk about?
                 <textarea
@@ -288,16 +382,18 @@ export default function GuestEnquiryForm() {
                 {error("idea")}
               </label>
               <label htmlFor="enquiry-availability">
-                Where are you based, and when suits you? <span>Optional</span>
+                Where are you based? Anything else we should know?{" "}
+                <span>Optional</span>
                 <input
                   {...inputProps("availability")}
                   maxLength={200}
-                  placeholder="City, time zone or a few dates that could work"
+                  placeholder="City, time zone, or a note about timing"
                   value={values.availability}
                   onChange={(e) => change("availability", e.target.value)}
                 />
                 {error("availability")}
               </label>
+              </fieldset>
               <div className="vp-enquiry-trap" aria-hidden="true">
                 <label>
                   Leave this field empty
@@ -339,14 +435,14 @@ export default function GuestEnquiryForm() {
                 disabled={status === "sending"}
               >
                 {status === "sending"
-                  ? "Sending enquiry…"
-                  : "Send episode enquiry"}
+                  ? "Sending request…"
+                  : "Request my episode"}
                 <ArrowRight size={17} />
               </button>
               <p className="vp-enquiry-footnote" aria-live="polite">
                 {status === "sending"
-                  ? "Keep this page open while we submit your enquiry."
-                  : "An enquiry starts a conversation. No booking or payment is made here."}
+                  ? "Keep this page open while we send your request."
+                  : "We call you to confirm. No booking or payment is made here."}
               </p>
             </fieldset>
             <button

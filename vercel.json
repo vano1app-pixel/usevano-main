@@ -102,7 +102,29 @@
           "value": "www.vanojobs.com"
         }
       ],
-      "destination": "https://vanojobs.com/:path*",
+      "destination": "https://vanopodcast.com/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "vanojobs.com"
+        }
+      ],
+      "destination": "https://vanopodcast.com/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.vanopodcast.com"
+        }
+      ],
+      "destination": "https://vanopodcast.com/:path*",
       "permanent": true
     },
     {

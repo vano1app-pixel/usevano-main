@@ -13,8 +13,17 @@ function open() {
 }
 function fill(format = "Digital") {
   fireEvent.click(screen.getByRole("radio", { name: new RegExp(format, "i") }));
+  fireEvent.change(screen.getByLabelText("First choice"), {
+    target: {
+      value: new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10),
+    },
+  });
+  fireEvent.click(screen.getByRole("radio", { name: /evening/i }));
   fireEvent.change(screen.getByLabelText("Your name"), {
     target: { value: "Example Guest" },
+  });
+  fireEvent.change(screen.getByLabelText("Phone number"), {
+    target: { value: "089 123 4567" },
   });
   fireEvent.change(screen.getByLabelText("Email address"), {
     target: { value: "guest@example.com" },
@@ -37,7 +46,7 @@ describe("guest enquiry form", () => {
   it("validates, focuses the first missing field, and sends nothing", () => {
     open();
     fireEvent.click(
-      screen.getByRole("button", { name: "Send episode enquiry" }),
+      screen.getByRole("button", { name: "Request my episode" }),
     );
     expect(
       screen.getByText("Choose digital or in person."),
@@ -59,10 +68,10 @@ describe("guest enquiry form", () => {
       open();
       fill(format);
       fireEvent.click(
-        screen.getByRole("button", { name: "Send episode enquiry" }),
+        screen.getByRole("button", { name: "Request my episode" }),
       );
       expect(
-        screen.getByRole("button", { name: /sending enquiry/i }),
+        screen.getByRole("button", { name: /sending request/i }),
       ).toBeDisabled();
       expect(screen.queryByText("Your story starts here.")).toBeNull();
       fireEvent.submit(screen.getByRole("form"));
@@ -75,6 +84,8 @@ describe("guest enquiry form", () => {
         json: async () => ({ status: "accepted", reference: "12345678" }),
       });
       await screen.findByText("Your story starts here.");
+      expect(screen.getByText("089 123 4567")).toBeInTheDocument();
+      expect(screen.getByText(/Michael will call you/)).toBeInTheDocument();
       expect(screen.getByText(/not a confirmed booking/i)).toBeInTheDocument();
       await waitFor(() => expect(screen.getByRole("status")).toHaveFocus());
     },
@@ -85,7 +96,7 @@ describe("guest enquiry form", () => {
     fill("In person");
     const submit = () =>
       fireEvent.click(
-        screen.getByRole("button", { name: "Send episode enquiry" }),
+        screen.getByRole("button", { name: "Request my episode" }),
       );
     submit();
     await screen.findByRole("alert");
@@ -123,7 +134,7 @@ describe("guest enquiry form", () => {
     open();
     fill();
     fireEvent.click(
-      screen.getByRole("button", { name: "Send episode enquiry" }),
+      screen.getByRole("button", { name: "Request my episode" }),
     );
     await screen.findByRole("alert");
     expect(screen.queryByText("Your story starts here.")).toBeNull();

@@ -32,7 +32,7 @@ import { SERVICE_AREAS } from "../src/lib/serviceAreas";
 
 const DIST = join(process.cwd(), "dist");
 const TEMPLATE_PATH = join(DIST, "index.html");
-const ORIGIN = (process.env.VITE_SITE_URL || "https://vanojobs.com").replace(/\/+$/, "");
+const ORIGIN = (process.env.VITE_SITE_URL || "https://vanopodcast.com").replace(/\/+$/, "");
 
 const template = readFileSync(TEMPLATE_PATH, "utf-8");
 if (!template.includes('<div id="root">')) {

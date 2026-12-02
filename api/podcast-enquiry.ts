@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import {
   enquiryMessage,
+  enquirySms,
+  formatBookingDate,
   recordingLabel,
   validateEnquiry,
 } from "../src/lib/podcastEnquiry.js";
@@ -16,13 +18,62 @@ type Response = {
   json: (body: unknown) => void;
 };
 const buckets = new Map<string, { count: number; reset: number }>();
+/** Comma-separated env list. Hosts' emails and phones live in Vercel env, never in this public repo. */
+const list = (value: string | undefined) =>
+  (value || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+/**
+ * Text each host so whoever is free can call the guest. Best effort: the email
+ * is the record, so an SMS failure is logged but never fails the enquiry.
+ */
+async function textHosts(body: string) {
+  const sid = process.env.TWILIO_ACCOUNT_SID?.trim();
+  const token = process.env.TWILIO_AUTH_TOKEN?.trim();
+  const from = process.env.TWILIO_SMS_FROM?.trim();
+  const phones = list(process.env.PODCAST_NOTIFY_PHONES);
+  if (!sid || !token || !from || phones.length === 0) {
+    console.warn("[podcast-enquiry] SMS not configured; email only");
+    return 0;
+  }
+  const auth = Buffer.from(`${sid}:${token}`).toString("base64");
+  const results = await Promise.allSettled(
+    phones.map((to) =>
+      fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${auth}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: new URLSearchParams({ To: to, From: from, Body: body }).toString(),
+        signal: AbortSignal.timeout(8_000),
+      }).then((response) => {
+        if (!response.ok) throw new Error(String(response.status));
+      }),
+    ),
+  );
+  const sent = results.filter((r) => r.status === "fulfilled").length;
+  if (sent < phones.length)
+    console.warn(
+      "[podcast-enquiry] SMS failed for",
+      phones.length - sent,
+      "host(s)",
+    );
+  return sent;
+}
 const WINDOW = 15 * 60 * 1000;
 const header = (req: Request, key: string) => {
   const value = req.headers[key];
   return typeof value === "string" ? value : "";
 };
 function allowedOrigin(origin: string) {
-  const allowed = new Set(["https://vanojobs.com", "https://www.vanojobs.com"]);
+  const allowed = new Set([
+    "https://vanojobs.com",
+    "https://www.vanojobs.com",
+    "https://vanopodcast.com",
+    "https://www.vanopodcast.com",
+  ]);
   for (const host of [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL])
     if (host) allowed.add(`https://${host}`);
   if (
@@ -125,10 +176,11 @@ export default async function handler(req: Request, res: Response) {
     });
     return;
   }
-  const to =
-    process.env.PODCAST_ENQUIRY_EMAIL?.trim() ||
-    process.env.ADMIN_EMAIL?.trim() ||
-    "vano1app@gmail.com";
+  const to = list(
+    process.env.PODCAST_ENQUIRY_EMAIL ||
+      process.env.ADMIN_EMAIL ||
+      "vano1app@gmail.com",
+  );
   const from =
     process.env.PODCAST_ENQUIRY_FROM?.trim() ||
     process.env.RESEND_FROM?.trim() ||
@@ -143,9 +195,9 @@ export default async function handler(req: Request, res: Response) {
       },
       body: JSON.stringify({
         from,
-        to: [to],
+        to: [to[0]],
         reply_to: result.data.email,
-        subject: `[VANO Podcast] ${recordingLabel(result.data.format)} — ${result.data.name}`,
+        subject: `[VANO Podcast] ${result.data.name} — ${formatBookingDate(result.data.preferredDate)} — ${recordingLabel(result.data.format)}`,
         text: enquiryMessage(result.data),
       }),
       signal: AbortSignal.timeout(10_000),
@@ -165,6 +217,31 @@ export default async function handler(req: Request, res: Response) {
       return;
     }
     // Provider acceptance is not a booking confirmation or proof of inbox delivery.
+    // Co-host copies are separate, best-effort sends: Resend's test sender only
+    // delivers to the account owner, so one bad address must not sink the record.
+    await Promise.allSettled([
+      textHosts(enquirySms(result.data)),
+      ...to.slice(1).map((address) =>
+        fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+            "Idempotency-Key": `vano-podcast-${submissionId}-${address}`,
+          },
+          body: JSON.stringify({
+            from,
+            to: [address],
+            reply_to: result.data.email,
+            subject: `[VANO Podcast] ${result.data.name} — ${formatBookingDate(result.data.preferredDate)} — ${recordingLabel(result.data.format)}`,
+            text: enquiryMessage(result.data),
+          }),
+          signal: AbortSignal.timeout(8_000),
+        }).then((r) => {
+          if (!r.ok) console.warn("[podcast-enquiry] co-host copy failed", r.status);
+        }),
+      ),
+    ]);
     res
       .status(202)
       .json({ status: "accepted", reference: submissionId.slice(0, 8) });

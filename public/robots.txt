@@ -11,4 +11,4 @@ Disallow: /bookings
 Disallow: /track/
 Disallow: /account
 Disallow: /messages
-Sitemap: https://vanojobs.com/sitemap.xml
+Sitemap: https://vanopodcast.com/sitemap.xml

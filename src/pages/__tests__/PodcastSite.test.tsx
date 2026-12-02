@@ -185,7 +185,7 @@ describe("public podcast journeys", () => {
       screen.getByRole("radio", { name: /in person/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /send episode enquiry/i }),
+      screen.getByRole("button", { name: /request my episode/i }),
     ).toBeInTheDocument();
     expect(screen.queryByText("€100")).toBeNull();
   });

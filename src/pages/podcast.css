@@ -2222,3 +2222,77 @@
     gap: 20px;
   }
 }
+
+/* Booking steps (Dec 2026): numbered groups, time-of-day choice */
+.vp-enquiry-group,
+.vp-time-choice {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.vp-enquiry-group {
+  padding-top: 22px;
+  border-top: 1px solid var(--vp-line, #dcded7);
+}
+.vp-enquiry-group > legend,
+.vp-recording-choice > legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.vp-step {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #36584b;
+  color: #fffefa;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.vp-time-choice > legend {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.vp-time-choice > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.vp-time-choice label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 12px 10px;
+  border: 1px solid #9eaaa4;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.vp-time-choice label.is-selected {
+  border-color: #36584b;
+  background: #e5ece5;
+  box-shadow: inset 0 0 0 1px #36584b;
+}
+.vp-time-choice label small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  margin-top: 2px;
+}
+@media (max-width: 720px) {
+  .vp-time-choice > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
