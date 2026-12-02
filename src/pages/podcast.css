@@ -2418,3 +2418,33 @@
     justify-content: space-between;
   }
 }
+.vp-enquiry-more {
+  border-top: 1px solid var(--vp-line, #dcded7);
+  padding-top: 14px;
+}
+.vp-enquiry-more > summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--vp-sage, #375f4a);
+  list-style: none;
+}
+.vp-enquiry-more > summary::-webkit-details-marker {
+  display: none;
+}
+.vp-enquiry-more > summary::before {
+  content: "+ ";
+}
+.vp-enquiry-more[open] > summary::before {
+  content: "– ";
+}
+.vp-enquiry-more > summary span {
+  font-weight: 400;
+  color: var(--vp-muted, #566071);
+  margin-left: 4px;
+}
+.vp-enquiry-more[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}

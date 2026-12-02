@@ -124,7 +124,7 @@ export default function GuestEnquiryForm() {
       <aside className="vp-enquiry-aside">
         <p className="vp-kicker">Book your episode</p>
         <h2>Let’s hear your story.</h2>
-        <p>Pick a time, tell us what you’re building, and we’ll take it from there.</p>
+        <p>Takes about two minutes. No payment, nothing booked until we talk.</p>
         <ol>
           <li>
             <strong>Pick a time.</strong>
@@ -354,21 +354,6 @@ export default function GuestEnquiryForm() {
                   {error("business")}
                 </label>
               </div>
-              <label htmlFor="enquiry-website">
-                  Website or social profile <span>Optional</span>
-                  <input
-                    {...inputProps("website")}
-                    type="text"
-                    inputMode="url"
-                    autoCapitalize="none"
-                    autoComplete="url"
-                    maxLength={300}
-                    placeholder="example.com"
-                    value={values.website}
-                    onChange={(e) => change("website", e.target.value)}
-                  />
-                  {error("website")}
-                </label>
               </fieldset>
               <fieldset className="vp-enquiry-group">
                 <legend>
@@ -387,6 +372,28 @@ export default function GuestEnquiryForm() {
                 />
                 {error("idea")}
               </label>
+              <details
+                className="vp-enquiry-more"
+                open={Boolean(errors.website || errors.availability) || undefined}
+              >
+                <summary>
+                  Add a website or a note <span>Optional</span>
+                </summary>
+              <label htmlFor="enquiry-website">
+                  Website or social profile <span>Optional</span>
+                  <input
+                    {...inputProps("website")}
+                    type="text"
+                    inputMode="url"
+                    autoCapitalize="none"
+                    autoComplete="url"
+                    maxLength={300}
+                    placeholder="example.com"
+                    value={values.website}
+                    onChange={(e) => change("website", e.target.value)}
+                  />
+                  {error("website")}
+                </label>
               <label htmlFor="enquiry-availability">
                 Where are you based? Anything else we should know?{" "}
                 <span>Optional</span>
@@ -399,6 +406,7 @@ export default function GuestEnquiryForm() {
                 />
                 {error("availability")}
               </label>
+              </details>
               </fieldset>
               <div className="vp-enquiry-trap" aria-hidden="true">
                 <label>

@@ -38,7 +38,7 @@ export const EMPTY_ENQUIRY: PodcastEnquiry = {
   format: "",
   preferredDate: "",
   backupDate: "",
-  timeOfDay: "",
+  timeOfDay: "any",
   name: "",
   phone: "",
   email: "",
