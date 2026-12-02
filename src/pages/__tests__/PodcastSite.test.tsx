@@ -180,7 +180,7 @@ describe("public podcast journeys", () => {
   });
   it("prepares a recording enquiry without submitting a booking or charging", () => {
     open("/contact");
-    expect(screen.getByRole("radio", { name: /digital/i })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /video call/i })).toBeInTheDocument();
     expect(
       screen.getByRole("radio", { name: /in person/i }),
     ).toBeInTheDocument();
