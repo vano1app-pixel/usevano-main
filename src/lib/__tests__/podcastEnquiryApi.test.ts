@@ -2,9 +2,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import handler from "../../../api/podcast-enquiry";
+const future = (days: number) =>
+  new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
 const valid = {
   format: "digital",
+  preferredDate: future(10),
+  backupDate: future(12),
+  timeOfDay: "evening",
   name: "Example Guest",
+  phone: "089 123 4567",
   email: "guest@example.com",
   business: "Example Studio",
   website: "example.com",
@@ -63,6 +69,10 @@ beforeEach(() => {
   vi.stubEnv("RESEND_FROM", "");
   vi.stubEnv("PODCAST_ENQUIRY_FROM", "");
   vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("PODCAST_NOTIFY_PHONES", "");
+  vi.stubEnv("TWILIO_ACCOUNT_SID", "");
+  vi.stubEnv("TWILIO_AUTH_TOKEN", "");
+  vi.stubEnv("TWILIO_SMS_FROM", "");
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -86,8 +96,51 @@ describe("podcast enquiry delivery", () => {
       expect(payload.text).toContain(valid.idea);
       expect(payload.text).toContain("https://example.com/");
       expect(payload.text).toContain(valid.availability);
+      expect(payload.text).toContain("Phone: +353891234567");
+      expect(payload.text).toContain(valid.preferredDate);
+      expect(payload.text).toContain("Evening");
     },
   );
+  it("emails every host listed in env, each as its own send", async () => {
+    vi.stubEnv("PODCAST_ENQUIRY_EMAIL", "host-a@example.com, host-b@example.com");
+    await run();
+    const sent = fetchMock.mock.calls.map(([, init]) => JSON.parse(init.body).to);
+    expect(sent).toEqual([["host-a@example.com"], ["host-b@example.com"]]);
+  });
+  it("still accepts when a co-host copy is rejected", async () => {
+    vi.stubEnv("PODCAST_ENQUIRY_EMAIL", "host-a@example.com,host-b@example.com");
+    fetchMock
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: "r" }) })
+      .mockResolvedValueOnce({ ok: false, status: 403, json: async () => ({}) });
+    expect((await run()).code).toBe(202);
+  });
+  it("texts each host with the guest's number when SMS is configured", async () => {
+    vi.stubEnv("PODCAST_NOTIFY_PHONES", "+353800000001,+353800000002");
+    vi.stubEnv("TWILIO_ACCOUNT_SID", "ACtest");
+    vi.stubEnv("TWILIO_AUTH_TOKEN", "token");
+    vi.stubEnv("TWILIO_SMS_FROM", "+353800000009");
+    expect((await run()).code).toBe(202);
+    const sms = fetchMock.mock.calls.filter(([url]) =>
+      String(url).includes("api.twilio.com"),
+    );
+    expect(sms).toHaveLength(2);
+    const bodies = sms.map(([, init]) => new URLSearchParams(init.body));
+    expect(bodies.map((b) => b.get("To"))).toEqual([
+      "+353800000001",
+      "+353800000002",
+    ]);
+    expect(bodies[0].get("Body")).toContain("Call +353891234567 to confirm");
+  });
+  it("still accepts the enquiry if a text fails, because the email is the record", async () => {
+    vi.stubEnv("PODCAST_NOTIFY_PHONES", "+353800000001");
+    vi.stubEnv("TWILIO_ACCOUNT_SID", "ACtest");
+    vi.stubEnv("TWILIO_AUTH_TOKEN", "token");
+    vi.stubEnv("TWILIO_SMS_FROM", "+353800000009");
+    fetchMock
+      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: "r" }) })
+      .mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({}) });
+    expect((await run()).code).toBe(202);
+  });
   it("keeps the provider idempotency key across retries", async () => {
     const req = request();
     await run(req);
@@ -104,6 +157,13 @@ describe("podcast enquiry delivery", () => {
     { ...valid, website: "javascript:alert(1)" },
     { ...valid, idea: "tiny" },
     { ...valid, faxNumber: "bot" },
+    { ...valid, phone: "" },
+    { ...valid, phone: "call me" },
+    { ...valid, preferredDate: "" },
+    { ...valid, preferredDate: "2020-01-01" },
+    { ...valid, preferredDate: future(400) },
+    { ...valid, backupDate: valid.preferredDate },
+    { ...valid, timeOfDay: "midnight" },
   ])("rejects invalid input before contacting the provider", async (body) => {
     expect((await run(request(body))).code).toBe(400);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -115,6 +175,10 @@ describe("podcast enquiry delivery", () => {
       expect(fetchMock).not.toHaveBeenCalled();
     },
   );
+  it("accepts the new vanopodcast.com domain", async () => {
+    expect((await run(request(valid, { origin: "https://vanopodcast.com" }))).code).toBe(202);
+    expect((await run(request(valid, { origin: "https://www.vanopodcast.com" }))).code).toBe(202);
+  });
   it("allows its exact Vercel preview, not arbitrary Vercel sites", async () => {
     vi.stubEnv("VERCEL_URL", "this-preview.vercel.app");
     expect(
