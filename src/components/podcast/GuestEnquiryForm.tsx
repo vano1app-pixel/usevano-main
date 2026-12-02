@@ -231,7 +231,14 @@ export default function GuestEnquiryForm() {
                         aria-invalid={Boolean(errors.format)}
                       />
                       <span>
-                        <strong>{option.label}</strong>
+                        <strong>
+                          {option.label}
+                          {option.badge ? (
+                            <em className="vp-recording-badge">
+                              {option.badge}
+                            </em>
+                          ) : null}
+                        </strong>
                         <small>{option.detail}</small>
                       </span>
                     </label>
