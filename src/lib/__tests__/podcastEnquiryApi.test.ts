@@ -69,10 +69,7 @@ beforeEach(() => {
   vi.stubEnv("RESEND_FROM", "");
   vi.stubEnv("PODCAST_ENQUIRY_FROM", "");
   vi.stubEnv("NODE_ENV", "production");
-  vi.stubEnv("PODCAST_NOTIFY_PHONES", "");
-  vi.stubEnv("TWILIO_ACCOUNT_SID", "");
-  vi.stubEnv("TWILIO_AUTH_TOKEN", "");
-  vi.stubEnv("TWILIO_SMS_FROM", "");
+  vi.stubEnv("PODCAST_COHOST_WHATSAPP", "");
   vi.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -114,32 +111,14 @@ describe("podcast enquiry delivery", () => {
       .mockResolvedValueOnce({ ok: false, status: 403, json: async () => ({}) });
     expect((await run()).code).toBe(202);
   });
-  it("texts each host with the guest's number when SMS is configured", async () => {
-    vi.stubEnv("PODCAST_NOTIFY_PHONES", "+353800000001,+353800000002");
-    vi.stubEnv("TWILIO_ACCOUNT_SID", "ACtest");
-    vi.stubEnv("TWILIO_AUTH_TOKEN", "token");
-    vi.stubEnv("TWILIO_SMS_FROM", "+353800000009");
-    expect((await run()).code).toBe(202);
-    const sms = fetchMock.mock.calls.filter(([url]) =>
-      String(url).includes("api.twilio.com"),
-    );
-    expect(sms).toHaveLength(2);
-    const bodies = sms.map(([, init]) => new URLSearchParams(init.body));
-    expect(bodies.map((b) => b.get("To"))).toEqual([
-      "+353800000001",
-      "+353800000002",
-    ]);
-    expect(bodies[0].get("Body")).toContain("Call +353891234567 to confirm");
-  });
-  it("still accepts the enquiry if a text fails, because the email is the record", async () => {
-    vi.stubEnv("PODCAST_NOTIFY_PHONES", "+353800000001");
-    vi.stubEnv("TWILIO_ACCOUNT_SID", "ACtest");
-    vi.stubEnv("TWILIO_AUTH_TOKEN", "token");
-    vi.stubEnv("TWILIO_SMS_FROM", "+353800000009");
-    fetchMock
-      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ id: "r" }) })
-      .mockResolvedValueOnce({ ok: false, status: 400, json: async () => ({}) });
-    expect((await run()).code).toBe(202);
+  it("puts one-tap call, WhatsApp and forward-to-Michael links in the email", async () => {
+    vi.stubEnv("PODCAST_COHOST_WHATSAPP", "+353 80 000 0002");
+    await run();
+    const text = JSON.parse(fetchMock.mock.calls[0][1].body).text as string;
+    expect(text).toContain("tel:+353891234567");
+    expect(text).toContain("https://wa.me/353891234567");
+    expect(text).toContain("https://wa.me/353800000002?text=");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
   it("keeps the provider idempotency key across retries", async () => {
     const req = request();

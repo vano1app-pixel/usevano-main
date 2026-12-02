@@ -38,6 +38,12 @@ export const External = ({
     {children}
   </a>
 );
+/** Google shows ~155 characters; cut at a word boundary so snippets never end mid-word. */
+export function metaDescription(text: string, max = 155) {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:—-]+$/, "")}…`;
+}
 export function PodcastMeta({
   title,
   description,
@@ -45,9 +51,11 @@ export function PodcastMeta({
   jsonLd,
   noindex = false,
   article,
+  image = "/podcast/og-podcast.png",
 }: {
   title: string;
   description: string;
+  image?: string;
   path?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   noindex?: boolean;
@@ -56,9 +64,9 @@ export function PodcastMeta({
   return (
     <SEOHead
       title={title}
-      description={description}
+      description={metaDescription(description)}
       url={ORIGIN + path}
-      image={ORIGIN + "/podcast/og-podcast.png"}
+      image={ORIGIN + image}
       keywords="VANO Podcast, podcasts in Ireland, Irish podcasts, Galway podcast, Irish business podcast, founder interviews, entrepreneurship, Ayush Puri, Michael Okocha, Kríos, Ganzy, Frank Forde"
       type={article ? "article" : "website"}
       publishedTime={article?.published}
@@ -256,6 +264,71 @@ export function GuestInvite() {
     </section>
   );
 }
+const GUEST_PERKS = [
+  {
+    title: "Your full episode",
+    detail: "Out on Spotify, Apple Podcasts and YouTube.",
+  },
+  {
+    title: "Clips cut for you",
+    detail: "Short vertical clips you can post on your own pages.",
+  },
+  {
+    title: "30K+ clip views so far",
+    detail: "Across the show’s short clips on social.",
+  },
+  {
+    title: "About 40 minutes",
+    detail: "Video call from anywhere, or in person in Galway.",
+  },
+];
+export function GuestPerks() {
+  const guests = EPISODES.filter((e) => e.number > 1);
+  return (
+    <section className="vp-wrap vp-perks" aria-labelledby="vp-perks-title">
+      <h2 id="vp-perks-title" className="vp-kicker">
+        What you get
+      </h2>
+      <ul className="vp-perk-list">
+        {GUEST_PERKS.map((perk) => (
+          <li key={perk.title}>
+            <strong>{perk.title}</strong>
+            <span>{perk.detail}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="vp-past-guests">
+        <div className="vp-past-faces" aria-hidden="true">
+          {guests.map((e) => (
+            <img key={e.number} src={e.image} alt="" loading="lazy" />
+          ))}
+        </div>
+        <p>
+          Recent guests include{" "}
+          {guests
+            .slice(0, 3)
+            .map((e) => (e.company ? `${e.guest} of ${e.company}` : e.guest))
+            .join(", ")}
+          .
+        </p>
+      </div>
+    </section>
+  );
+}
+export function GuestBand() {
+  return (
+    <section className="vp-wrap vp-guest-band">
+      <div>
+        <p className="vp-kicker">Building something?</p>
+        <h2>Come on the show.</h2>
+        <p>Pick a time. Michael calls you to confirm. We record.</p>
+      </div>
+      <Link to="/contact" className="vp-button">
+        Book your episode <ArrowUpRight size={18} />
+      </Link>
+    </section>
+  );
+}
 export function HostSection() {
   return (
     <section className="vp-hosts vp-wrap">
@@ -301,6 +374,7 @@ export default function Podcast() {
       />
       <Platforms primary />
       <EpisodeCarousel />
+      <GuestBand />
       <section id="episodes" className="vp-episodes vp-wrap">
         <div className="vp-section-top">
           <div>
@@ -458,8 +532,9 @@ export function EpisodePage() {
   return (
     <>
       <PodcastMeta
-        title={`${e.title} with ${e.guest} — Ep. ${e.number}`}
+        title={`${e.title} with ${e.company ?? e.guest}`}
         description={e.description}
+        image={e.image}
         path={`/episodes/${e.slug}`}
         jsonLd={[
           episodeSchema(e),
@@ -595,6 +670,24 @@ export function AboutPage() {
         title="About Ayush & Michael — VANO Podcast"
         description="Meet VANO Podcast hosts Ayush Puri and Michael Okocha. Founder interviews and conversations from Galway, Ireland."
         path="/about"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "AboutPage",
+          url: ORIGIN + "/about",
+          about: {
+            "@type": "PodcastSeries",
+            "@id": `${ORIGIN}/#show`,
+            name: "VANO Podcast",
+            locationCreated: {
+              "@type": "Place",
+              name: "Galway, Ireland",
+            },
+            actor: [
+              { "@type": "Person", name: "Ayush Puri" },
+              { "@type": "Person", name: "Michael Okocha" },
+            ],
+          },
+        }}
       />
       <section className="vp-wrap vp-page-heading">
         <p className="vp-kicker">An Irish podcast. A curious outlook.</p>
@@ -628,19 +721,49 @@ export function ContactPage() {
   return (
     <>
       <PodcastMeta
-        title="Be a guest — VANO Podcast"
-        description="Pitch your VANO Podcast episode. Choose digital or in-person recording in Galway and send your idea directly to the hosts."
+        title="Be a guest on VANO Podcast — book your episode"
+        image="/podcast/og-guest.png"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "ContactPage",
+          name: "Be a guest on VANO Podcast",
+          url: ORIGIN + "/contact",
+          about: {
+            "@type": "PodcastSeries",
+            "@id": `${ORIGIN}/#show`,
+            name: "VANO Podcast",
+          },
+          mainEntity: {
+            "@type": "Organization",
+            name: "VANO Podcast",
+            url: ORIGIN,
+            areaServed: "IE",
+            address: {
+              "@type": "PostalAddress",
+              addressLocality: "Galway",
+              addressRegion: "County Galway",
+              addressCountry: "IE",
+            },
+            contactPoint: {
+              "@type": "ContactPoint",
+              contactType: "guest bookings",
+              url: ORIGIN + "/contact",
+              availableLanguage: "English",
+            },
+          },
+        }}
+        description="Founders, book a VANO Podcast episode. Pick a date, record by video call or in Galway, and get your full episode plus clips cut for you. We call to confirm."
         path="/contact"
       />
       <section className="vp-wrap vp-page-heading">
         <p className="vp-kicker">Your story, on the record.</p>
         <h1>Pull up a chair.</h1>
         <p>
-          Tell us who you are, what you’re building and what you’d like to talk
-          about. We’ll discuss the format, timing, clips and any costs before
-          anything is booked.
+          Pick a time and tell us what you’re building. Michael calls you to
+          confirm, then we record.
         </p>
       </section>
+      <GuestPerks />
       <GuestEnquiryForm />
       <section className="vp-wrap vp-prose">
         <h2>Something else in mind?</h2>
