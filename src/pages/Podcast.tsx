@@ -256,6 +256,71 @@ export function GuestInvite() {
     </section>
   );
 }
+const GUEST_PERKS = [
+  {
+    title: "Your full episode",
+    detail: "Out on Spotify, Apple Podcasts and YouTube.",
+  },
+  {
+    title: "Clips cut for you",
+    detail: "Short vertical clips you can post on your own pages.",
+  },
+  {
+    title: "30K+ clip views so far",
+    detail: "Across the show’s short clips on social.",
+  },
+  {
+    title: "About 40 minutes",
+    detail: "Video call from anywhere, or in person in Galway.",
+  },
+];
+export function GuestPerks() {
+  const guests = EPISODES.filter((e) => e.number > 1);
+  return (
+    <section className="vp-wrap vp-perks" aria-labelledby="vp-perks-title">
+      <h2 id="vp-perks-title" className="vp-kicker">
+        What you get
+      </h2>
+      <ul className="vp-perk-list">
+        {GUEST_PERKS.map((perk) => (
+          <li key={perk.title}>
+            <strong>{perk.title}</strong>
+            <span>{perk.detail}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="vp-past-guests">
+        <div className="vp-past-faces" aria-hidden="true">
+          {guests.map((e) => (
+            <img key={e.number} src={e.image} alt="" loading="lazy" />
+          ))}
+        </div>
+        <p>
+          Recent guests include{" "}
+          {guests
+            .slice(0, 3)
+            .map((e) => (e.company ? `${e.guest} of ${e.company}` : e.guest))
+            .join(", ")}
+          .
+        </p>
+      </div>
+    </section>
+  );
+}
+export function GuestBand() {
+  return (
+    <section className="vp-wrap vp-guest-band">
+      <div>
+        <p className="vp-kicker">Building something?</p>
+        <h2>Come on the show.</h2>
+        <p>Pick a time. Michael calls you to confirm. We record.</p>
+      </div>
+      <Link to="/contact" className="vp-button">
+        Book your episode <ArrowUpRight size={18} />
+      </Link>
+    </section>
+  );
+}
 export function HostSection() {
   return (
     <section className="vp-hosts vp-wrap">
@@ -301,6 +366,7 @@ export default function Podcast() {
       />
       <Platforms primary />
       <EpisodeCarousel />
+      <GuestBand />
       <section id="episodes" className="vp-episodes vp-wrap">
         <div className="vp-section-top">
           <div>
@@ -628,19 +694,19 @@ export function ContactPage() {
   return (
     <>
       <PodcastMeta
-        title="Be a guest — VANO Podcast"
-        description="Pitch your VANO Podcast episode. Choose digital or in-person recording in Galway and send your idea directly to the hosts."
+        title="Be a guest on VANO Podcast — book your episode"
+        description="Founders, book a VANO Podcast episode. Pick a date, record by video call or in Galway, and get your full episode plus clips cut for you. We call to confirm."
         path="/contact"
       />
       <section className="vp-wrap vp-page-heading">
         <p className="vp-kicker">Your story, on the record.</p>
         <h1>Pull up a chair.</h1>
         <p>
-          Tell us who you are, what you’re building and what you’d like to talk
-          about. We’ll discuss the format, timing, clips and any costs before
-          anything is booked.
+          Pick a time and tell us what you’re building. Michael calls you to
+          confirm, then we record.
         </p>
       </section>
+      <GuestPerks />
       <GuestEnquiryForm />
       <section className="vp-wrap vp-prose">
         <h2>Something else in mind?</h2>

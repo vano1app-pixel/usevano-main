@@ -89,6 +89,12 @@ export default function GuestEnquiryForm() {
       }
       setReference(receipt.reference);
       setStatus("accepted");
+      // Count completed bookings in GA4 (no personal details sent).
+      (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag?.(
+        "event",
+        "generate_lead",
+        { form: "podcast_booking", format: result.data.format },
+      );
     } catch (error) {
       setFailure(
         error instanceof Error && error.name !== "AbortError"
