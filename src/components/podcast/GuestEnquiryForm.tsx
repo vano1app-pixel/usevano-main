@@ -169,6 +169,14 @@ export default function GuestEnquiryForm() {
               This is a request, not a confirmed booking. We’ll agree the
               details on the call.
             </p>
+            <a
+              className="vp-button vp-enquiry-wa"
+              href={enquiryWhatsAppUrl(values)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Want it faster? Send it on WhatsApp <ArrowUpRight size={16} />
+            </a>
             <button
               className="vp-text-link"
               type="button"

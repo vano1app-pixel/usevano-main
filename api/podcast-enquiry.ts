@@ -17,6 +17,27 @@ type Response = {
   setHeader: (name: string, value: string) => void;
   json: (body: unknown) => void;
 };
+/**
+ * The hosts' email: one-tap links first so whoever reads it can act from a phone.
+ * Michael's WhatsApp number comes from env (PODCAST_COHOST_WHATSAPP), never this public repo.
+ */
+function hostEmail(data: Parameters<typeof enquiryMessage>[0]) {
+  const digits = data.phone.replace(/\D/g, "");
+  const cohost = (process.env.PODCAST_COHOST_WHATSAPP || "").replace(/\D/g, "");
+  const summary = enquirySms(data);
+  return [
+    "ONE TAP",
+    `Call ${data.name}: tel:${data.phone}`,
+    `WhatsApp ${data.name}: https://wa.me/${digits}`,
+    ...(cohost
+      ? [`Send to Michael on WhatsApp: https://wa.me/${cohost}?text=${encodeURIComponent(summary)}`]
+      : []),
+    "",
+    "─────────────",
+    "",
+    enquiryMessage(data),
+  ].join("\n");
+}
 const buckets = new Map<string, { count: number; reset: number }>();
 /** Comma-separated env list. Hosts' emails and phones live in Vercel env, never in this public repo. */
 const list = (value: string | undefined) =>
@@ -24,44 +45,6 @@ const list = (value: string | undefined) =>
     .split(",")
     .map((item) => item.trim())
     .filter(Boolean);
-/**
- * Text each host so whoever is free can call the guest. Best effort: the email
- * is the record, so an SMS failure is logged but never fails the enquiry.
- */
-async function textHosts(body: string) {
-  const sid = process.env.TWILIO_ACCOUNT_SID?.trim();
-  const token = process.env.TWILIO_AUTH_TOKEN?.trim();
-  const from = process.env.TWILIO_SMS_FROM?.trim();
-  const phones = list(process.env.PODCAST_NOTIFY_PHONES);
-  if (!sid || !token || !from || phones.length === 0) {
-    console.warn("[podcast-enquiry] SMS not configured; email only");
-    return 0;
-  }
-  const auth = Buffer.from(`${sid}:${token}`).toString("base64");
-  const results = await Promise.allSettled(
-    phones.map((to) =>
-      fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
-        method: "POST",
-        headers: {
-          Authorization: `Basic ${auth}`,
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body: new URLSearchParams({ To: to, From: from, Body: body }).toString(),
-        signal: AbortSignal.timeout(8_000),
-      }).then((response) => {
-        if (!response.ok) throw new Error(String(response.status));
-      }),
-    ),
-  );
-  const sent = results.filter((r) => r.status === "fulfilled").length;
-  if (sent < phones.length)
-    console.warn(
-      "[podcast-enquiry] SMS failed for",
-      phones.length - sent,
-      "host(s)",
-    );
-  return sent;
-}
 const WINDOW = 15 * 60 * 1000;
 const header = (req: Request, key: string) => {
   const value = req.headers[key];
@@ -198,7 +181,7 @@ export default async function handler(req: Request, res: Response) {
         to: [to[0]],
         reply_to: result.data.email,
         subject: `[VANO Podcast] ${result.data.name} — ${formatBookingDate(result.data.preferredDate)} — ${recordingLabel(result.data.format)}`,
-        text: enquiryMessage(result.data),
+        text: hostEmail(result.data),
       }),
       signal: AbortSignal.timeout(10_000),
     });
@@ -220,7 +203,6 @@ export default async function handler(req: Request, res: Response) {
     // Co-host copies are separate, best-effort sends: Resend's test sender only
     // delivers to the account owner, so one bad address must not sink the record.
     await Promise.allSettled([
-      textHosts(enquirySms(result.data)),
       ...to.slice(1).map((address) =>
         fetch("https://api.resend.com/emails", {
           method: "POST",
@@ -234,7 +216,7 @@ export default async function handler(req: Request, res: Response) {
             to: [address],
             reply_to: result.data.email,
             subject: `[VANO Podcast] ${result.data.name} — ${formatBookingDate(result.data.preferredDate)} — ${recordingLabel(result.data.format)}`,
-            text: enquiryMessage(result.data),
+            text: hostEmail(result.data),
           }),
           signal: AbortSignal.timeout(8_000),
         }).then((r) => {

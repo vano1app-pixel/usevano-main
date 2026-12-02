@@ -2448,3 +2448,7 @@
   flex-direction: column;
   gap: 18px;
 }
+.vp-enquiry-wa {
+  margin: 6px 0 18px;
+  align-self: flex-start;
+}

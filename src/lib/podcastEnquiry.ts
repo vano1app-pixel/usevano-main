@@ -218,7 +218,7 @@ export function enquiryMessage(data: PodcastEnquiry) {
     "Next step: call the guest to confirm the time. This is not a confirmed booking until we agree it.",
   ].join("\n");
 }
-/** Short text for the hosts' phones. Kept under two SMS segments. */
+/** Short booking summary for a host WhatsApp message. */
 export function enquirySms(data: PodcastEnquiry) {
   const when = `${formatBookingDate(data.preferredDate)} ${timeLabel(data.timeOfDay).toLowerCase()}`;
   const backup = data.backupDate
