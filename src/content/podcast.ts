@@ -14,7 +14,7 @@ export const SHOW = {
     "https://music.amazon.com/podcasts/f35fd03a-4570-4d5b-b708-32d37c1cd6c1/vano-podcast",
   feed: "https://anchor.fm/s/11429ec5c/podcast/rss",
   genres: ["Business", "Entrepreneurship"],
-  shareImage: "/podcast/og-podcast-v2.png",
+  shareImage: "/podcast/og-podcast-v3.png",
 };
 export const SHOW_KEYWORDS = [
   "VANO Podcast",

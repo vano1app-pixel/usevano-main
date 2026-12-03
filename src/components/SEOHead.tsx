@@ -37,9 +37,9 @@ function toAbsoluteImage(image: string): string {
   return `${origin}${image.startsWith("/") ? image : `/${image}`}`;
 }
 
-const DEFAULT_IMAGE = "/podcast/og-podcast-v2.png";
+const DEFAULT_IMAGE = "/podcast/og-podcast-v3.png";
 const DEFAULT_IMAGE_ALT =
-  "VANO Podcast — founders, on the record. Irish founder interviews from Galway with Ayush Puri and Michael Okocha.";
+  "VANO Podcast logo. Irish founder interviews from Galway with Ayush Puri and Michael Okocha.";
 
 export const SEOHead = ({
   title,

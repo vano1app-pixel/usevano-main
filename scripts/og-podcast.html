@@ -1,14 +1,13 @@
 <!doctype html>
 <!--
-  Source for public/podcast/og-podcast-v2.png, the 1200×630 share card every
+  Source for public/podcast/og-podcast-v3.png, the 1200×630 share card every
   link preview of vanopodcast.com uses. Regenerate from the repo root:
 
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
     --hide-scrollbars --window-size=1200,630 --virtual-time-budget=8000 \
-    --screenshot=public/podcast/og-podcast-v2.png "file://$PWD/scripts/og-podcast.html"
+    --screenshot=public/podcast/og-podcast-v3.png "file://$PWD/scripts/og-podcast.html"
 
-  The three thumbnails are the newest episodes. When the card changes, save it
-  under a NEW filename and update SHOW.shareImage, SEOHead and index.html:
+  When the card changes, save it under a NEW filename and update SHOW.shareImage, SEOHead and index.html:
   platforms cache a preview by image URL.
 -->
 <html lang="en-IE">
@@ -16,7 +15,7 @@
     <meta charset="utf-8" />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Plus+Jakarta+Sans:wght@500;600&display=block"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Plus+Jakarta+Sans:wght@600&display=block"
     />
     <style>
       * {
@@ -27,109 +26,43 @@
         width: 1200px;
         height: 630px;
         overflow: hidden;
-        position: relative;
-        background: #faf8f2;
+        display: grid;
+        place-items: center;
+        background: #fff;
         color: #19243b;
-        font-family: "Plus Jakarta Sans", sans-serif;
       }
       .brand {
-        position: absolute;
-        left: 68px;
-        top: 60px;
         display: flex;
         align-items: center;
-        gap: 12px;
-        font: 800 36px/0.9 "Bricolage Grotesque", sans-serif;
-        letter-spacing: -0.05em;
+        gap: 46px;
+        font: 800 132px/0.9 "Bricolage Grotesque", sans-serif;
+        letter-spacing: -0.035em;
       }
-      .brand img {
-        width: 54px;
-        height: 54px;
-        mix-blend-mode: multiply;
+      .mark {
+        width: 150px;
+        height: 132px;
+        overflow: hidden;
+        position: relative;
+      }
+      .mark img {
+        position: absolute;
+        width: 230px;
+        left: -40px;
+        top: -49px;
       }
       .brand small {
         display: block;
-        margin-top: 9px;
-        font: 600 12px "Plus Jakarta Sans", sans-serif;
+        margin-top: 30px;
+        padding-left: 4px;
+        font: 600 40px "Plus Jakarta Sans", sans-serif;
         letter-spacing: 0.2em;
-      }
-      h1 {
-        position: absolute;
-        left: 68px;
-        top: 204px;
-        font: 800 92px/1 "Bricolage Grotesque", sans-serif;
-        letter-spacing: -0.05em;
-      }
-      h1 span {
-        display: block;
-        color: #375f4a;
-      }
-      .meta {
-        position: absolute;
-        left: 70px;
-        bottom: 74px;
-        font-size: 25px;
-        font-weight: 600;
-        line-height: 1.5;
-      }
-      .meta small {
-        display: block;
-        font-size: 21px;
-        font-weight: 500;
-        color: #566071;
-      }
-      .card {
-        position: absolute;
-        width: 500px;
-        aspect-ratio: 16 / 9;
-        object-fit: cover;
-        border-radius: 6px;
-        box-shadow: 0 26px 50px -18px rgba(25, 36, 59, 0.5);
-      }
-      .back {
-        filter: grayscale(1);
-        opacity: 0.6;
-      }
-      .c1 {
-        right: -70px;
-        top: 22px;
-        transform: rotate(5deg);
-      }
-      .c2 {
-        right: -96px;
-        top: 344px;
-        transform: rotate(-4deg);
-      }
-      .c3 {
-        right: 40px;
-        top: 172px;
-        width: 500px;
-        transform: rotate(-1.5deg);
-      }
-      .bar {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        height: 14px;
-        background: #375f4a;
-        z-index: 2;
       }
     </style>
   </head>
   <body>
     <div class="brand">
-      <img src="../public/podcast/show.jpg" alt="" />
+      <div class="mark"><img src="../public/podcast/show.jpg" alt="" /></div>
       <span>VANO<small>PODCAST</small></span>
     </div>
-    <h1>Founders,<span>on the record.</span></h1>
-    <p class="meta">
-      Irish founder interviews from Galway
-      <small>With Ayush Puri &amp; Michael Okocha</small>
-    </p>
-    <img class="card back c1" src="../public/podcast/ep05.png" alt="" />
-    <img class="card back c2" src="../public/podcast/ep04.jpg" alt="" />
-    <img class="card c3" src="../public/podcast/ep06.jpg" alt="" />
-    <div class="bar"></div>
   </body>
 </html>
