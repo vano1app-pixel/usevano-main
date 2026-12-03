@@ -9,14 +9,20 @@ import {
   CLIPS,
   CONTACT,
   EPISODES,
+  GUEST_KEYWORDS,
   NOTES,
   ORIGIN,
   PLATFORMS,
   SHOW,
+  SHOW_KEYWORDS,
+  episodeKeywords,
   episodeSchema,
   episodeUrl,
   formatDate,
+  hostSchemas,
+  organizationSchema,
   seriesSchema,
+  websiteSchema,
   type Episode,
 } from "@/content/podcast";
 
@@ -51,23 +57,33 @@ export function PodcastMeta({
   jsonLd,
   noindex = false,
   article,
-  image = "/podcast/og-podcast.png",
+  image = SHOW.shareImage,
+  imageAlt,
+  imageSize,
+  keywords = [],
 }: {
   title: string;
   description: string;
   image?: string;
+  imageAlt?: string;
+  imageSize?: [number, number];
+  keywords?: string[];
   path?: string;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   noindex?: boolean;
   article?: { published: string; modified: string };
 }) {
+  const allKeywords = [...new Set([...keywords, ...SHOW_KEYWORDS])];
   return (
     <SEOHead
       title={title}
       description={metaDescription(description)}
       url={ORIGIN + path}
       image={ORIGIN + image}
-      keywords="VANO Podcast, podcasts in Ireland, Irish podcasts, Galway podcast, Irish business podcast, founder interviews, entrepreneurship, Ayush Puri, Michael Okocha, Kríos, Ganzy, Frank Forde"
+      imageAlt={imageAlt}
+      imageSize={imageSize}
+      keywords={allKeywords.join(", ")}
+      tags={keywords}
       type={article ? "article" : "website"}
       publishedTime={article?.published}
       modifiedTime={article?.modified}
@@ -370,7 +386,13 @@ export default function Podcast() {
       <PodcastMeta
         title="VANO Podcast — Irish founder interviews from Galway, Ireland"
         description="An Irish business podcast from Galway with Ayush Puri and Michael Okocha. Watch founder interviews, explore episode clips and apply to be a guest."
-        jsonLd={seriesSchema()}
+        keywords={GUEST_KEYWORDS}
+        jsonLd={[
+          organizationSchema(),
+          websiteSchema(),
+          seriesSchema(),
+          ...hostSchemas(),
+        ]}
       />
       <Platforms primary />
       <EpisodeCarousel />
@@ -438,6 +460,7 @@ export function EpisodesPage() {
         title="Episodes — VANO Podcast"
         description="Every VANO Podcast conversation: Jonathan Lane of BranchAI, Frank Forde of Saudade & Sláinte, Jack Garvey of Ganzy, the Kríos team, Milosz Nelka and the original VANO story."
         path="/episodes"
+        keywords={GUEST_KEYWORDS}
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "CollectionPage",
@@ -535,6 +558,10 @@ export function EpisodePage() {
         title={`${e.title} with ${e.company ?? e.guest}`}
         description={e.description}
         image={e.image}
+        imageAlt={`${e.title} — VANO Podcast episode ${e.number} with ${e.guest}${e.company ? ` of ${e.company}` : ""}`}
+        imageSize={e.imageSize ?? [1280, 720]}
+        keywords={episodeKeywords(e)}
+        article={{ published: e.date, modified: e.date }}
         path={`/episodes/${e.slug}`}
         jsonLd={[
           episodeSchema(e),
@@ -670,24 +697,25 @@ export function AboutPage() {
         title="About Ayush & Michael — VANO Podcast"
         description="Meet VANO Podcast hosts Ayush Puri and Michael Okocha. Founder interviews and conversations from Galway, Ireland."
         path="/about"
-        jsonLd={{
-          "@context": "https://schema.org",
-          "@type": "AboutPage",
-          url: ORIGIN + "/about",
-          about: {
-            "@type": "PodcastSeries",
-            "@id": `${ORIGIN}/#show`,
-            name: "VANO Podcast",
-            locationCreated: {
-              "@type": "Place",
-              name: "Galway, Ireland",
+        jsonLd={[
+          {
+            "@context": "https://schema.org",
+            "@type": "AboutPage",
+            name: "About VANO Podcast",
+            url: ORIGIN + "/about",
+            about: {
+              "@type": "PodcastSeries",
+              "@id": `${ORIGIN}/#show`,
+              name: "VANO Podcast",
+              locationCreated: {
+                "@type": "Place",
+                name: "Galway, Ireland",
+              },
             },
-            actor: [
-              { "@type": "Person", name: "Ayush Puri" },
-              { "@type": "Person", name: "Michael Okocha" },
-            ],
+            mainEntity: organizationSchema(),
           },
-        }}
+          ...hostSchemas(),
+        ]}
       />
       <section className="vp-wrap vp-page-heading">
         <p className="vp-kicker">An Irish podcast. A curious outlook.</p>
@@ -733,25 +761,11 @@ export function ContactPage() {
             "@id": `${ORIGIN}/#show`,
             name: "VANO Podcast",
           },
-          mainEntity: {
-            "@type": "Organization",
-            name: "VANO Podcast",
-            url: ORIGIN,
-            areaServed: "IE",
-            address: {
-              "@type": "PostalAddress",
-              addressLocality: "Galway",
-              addressRegion: "County Galway",
-              addressCountry: "IE",
-            },
-            contactPoint: {
-              "@type": "ContactPoint",
-              contactType: "guest bookings",
-              url: ORIGIN + "/contact",
-              availableLanguage: "English",
-            },
-          },
+          mainEntity: organizationSchema(),
         }}
+        imageAlt="Building something? Come on the show. Be a guest on VANO Podcast, recorded in Galway or by video call."
+        imageSize={[1200, 630]}
+        keywords={["podcast guest booking", "be a guest on a podcast"]}
         description="Founders, book a VANO Podcast episode. Pick a date, record by video call or in Galway, and get your full episode plus clips cut for you. We call to confirm."
         path="/contact"
       />
@@ -823,6 +837,7 @@ export function NotePage() {
         description={n.description}
         path={`/notes/${n.slug}`}
         article={{ published: n.published, modified: n.modified }}
+        keywords={episodeKeywords(e)}
         jsonLd={{
           "@context": "https://schema.org",
           "@type": "Article",
@@ -830,7 +845,11 @@ export function NotePage() {
           description: n.description,
           datePublished: n.published,
           dateModified: n.modified,
+          inLanguage: "en-IE",
+          keywords: episodeKeywords(e).join(", "),
           author: { "@type": "Organization", name: SHOW.name, url: ORIGIN },
+          publisher: organizationSchema(),
+          isPartOf: { "@id": `${ORIGIN}/#website` },
           mainEntityOfPage: `${ORIGIN}/notes/${n.slug}`,
           about: e.company
             ? { "@type": "Organization", name: e.company, url: e.companyUrl }

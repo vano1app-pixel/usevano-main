@@ -1,6 +1,12 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import PodcastSite from "../PodcastSite";
@@ -8,7 +14,12 @@ import {
   isLegacyAuthReturn,
   isLegacyOperationalPath,
 } from "@/lib/podcastRoutes";
-import { EPISODES, episodeSchema } from "@/content/podcast";
+import {
+  EPISODES,
+  episodeSchema,
+  organizationSchema,
+  seriesSchema,
+} from "@/content/podcast";
 import { podcastLlms, podcastSitemap } from "@/content/podcastDiscovery";
 beforeEach(() => {
   (
@@ -209,5 +220,56 @@ describe("public podcast journeys", () => {
     expect(llms).toContain("https://jackgarvey.me/");
     expect(llms).not.toContain("100k");
     expect(llms).not.toContain("tiktok.com/@");
+  });
+  it("gives link previews the share image size, alt text and episode tags", async () => {
+    open("/episodes/frank-forde-whiskey-born-from-love");
+    const meta = (key: string) =>
+      document.head
+        .querySelector(`meta[property="${key}"], meta[name="${key}"]`)
+        ?.getAttribute("content");
+    await waitFor(() => expect(meta("og:image:width")).toBe("1672"));
+    expect(meta("og:image")).toBe("https://vanopodcast.com/podcast/ep05.png");
+    expect(meta("og:image:height")).toBe("941");
+    expect(meta("og:image:type")).toBe("image/png");
+    expect(meta("og:image:alt")).toContain("Frank Forde");
+    expect(meta("twitter:image:alt")).toContain("Frank Forde");
+    expect(meta("og:type")).toBe("article");
+    expect(meta("article:published_time")).toBe("2026-11-02");
+    expect(meta("keywords")).toContain("Saudade & Sláinte");
+    expect(
+      Array.from(
+        document.head.querySelectorAll('meta[property="article:tag"]'),
+      ).map((m) => m.getAttribute("content")),
+    ).toContain("Marketing & pricing");
+  });
+  it("connects the show, hosts, guests and media in structured data", () => {
+    const series = seriesSchema();
+    expect(series.webFeed).toBe("https://anchor.fm/s/11429ec5c/podcast/rss");
+    expect(series.startDate).toBe("2026-06-24");
+    expect(series.author.map((a) => a.name)).toEqual([
+      "Ayush Puri",
+      "Michael Okocha",
+    ]);
+    expect(series.publisher["@id"]).toBe(organizationSchema()["@id"]);
+    const krios = episodeSchema(EPISODES.find((e) => e.number === 3)!);
+    expect(krios.mentions).toHaveLength(2);
+    expect(krios.mentions[1]).toMatchObject({
+      name: "Michael Sweeney Heffernan",
+      sameAs: [
+        "https://www.linkedin.com/in/michael-sweeney-heffernan-589155354",
+      ],
+    });
+    expect(krios.video).toMatchObject({
+      "@type": "VideoObject",
+      uploadDate: "2026-10-22T05:00:32-07:00",
+      embedUrl: "https://www.youtube.com/embed/Xx-27DEZGzI",
+    });
+    expect(episodeSchema(EPISODES[EPISODES.length - 1]).mentions).toEqual([
+      { "@id": "https://vanopodcast.com/about#ayush-puri" },
+    ]);
+    const llms = podcastLlms();
+    expect(llms).toContain("## Quick facts");
+    expect(llms).toContain("- Episodes published: 6");
+    expect(llms).toContain("## Common questions");
   });
 });
