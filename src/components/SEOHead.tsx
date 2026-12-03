@@ -12,6 +12,12 @@ interface SEOHeadProps {
   description: string;
   keywords?: string;
   image?: string;
+  /** Alt text for the share image. Defaults to the show card's own alt. */
+  imageAlt?: string;
+  /** Pixel size of the share image. Defaults to the 1200×630 show card. */
+  imageSize?: [number, number];
+  /** Emitted as article:tag — only on article pages. */
+  tags?: string[];
   url?: string;
   /** When true, emits robots noindex,nofollow — use for auth/private pages. */
   noindex?: boolean;
@@ -31,6 +37,10 @@ function toAbsoluteImage(image: string): string {
   return `${origin}${image.startsWith("/") ? image : `/${image}`}`;
 }
 
+const DEFAULT_IMAGE = "/podcast/og-podcast-v2.png";
+const DEFAULT_IMAGE_ALT =
+  "VANO Podcast — founders, on the record. Irish founder interviews from Galway with Ayush Puri and Michael Okocha.";
+
 export const SEOHead = ({
   title,
   description,
@@ -41,7 +51,10 @@ export const SEOHead = ({
   // VERSIONED: social platforms cache a link preview by image URL and several
   // (Snapchat, iMessage) offer no way to re-scrape, so a new card needs a new
   // URL. Keep in step with index.html and scripts/generate-og-image.py.
-  image = "/podcast/og-podcast.png",
+  image = DEFAULT_IMAGE,
+  imageAlt,
+  imageSize,
+  tags = [],
   url: urlProp,
   noindex = false,
   type = "website",
@@ -55,6 +68,15 @@ export const SEOHead = ({
   const url = urlProp ?? getCanonicalUrl();
   const ogImageAbsolute = toAbsoluteImage(image);
   const jsonLdArray = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+  const isDefaultImage = image.endsWith(DEFAULT_IMAGE);
+  const [imageWidth, imageHeight] =
+    imageSize ?? (isDefaultImage ? [1200, 630] : []);
+  const alt = imageAlt ?? (isDefaultImage ? DEFAULT_IMAGE_ALT : undefined);
+  const imageType = /\.png$/i.test(image)
+    ? "image/png"
+    : /\.jpe?g$/i.test(image)
+      ? "image/jpeg"
+      : undefined;
 
   return (
     <Helmet>
@@ -87,23 +109,24 @@ export const SEOHead = ({
            the default 1200x630 card; per-page images that pass a
            different `image` prop will still work — scrapers just fall
            back to probing the file. */}
-      {image.endsWith("/podcast/og-podcast.png") && (
-        <>
-          <meta property="og:image:type" content="image/png" />
-          <meta property="og:image:width" content="1200" />
-          <meta property="og:image:height" content="630" />
-          <meta
-            property="og:image:alt"
-            content="VANO Podcast — founders, on the record. Hosted by Ayush Puri and Michael Okocha."
-          />
-        </>
+      {imageType && <meta property="og:image:type" content={imageType} />}
+      {imageWidth && (
+        <meta property="og:image:width" content={String(imageWidth)} />
       )}
+      {imageHeight && (
+        <meta property="og:image:height" content={String(imageHeight)} />
+      )}
+      {alt && <meta property="og:image:alt" content={alt} />}
       {type === "article" && publishedTime && (
         <meta property="article:published_time" content={publishedTime} />
       )}
       {type === "article" && modifiedTime && (
         <meta property="article:modified_time" content={modifiedTime} />
       )}
+      {type === "article" &&
+        tags.map((tag) => (
+          <meta key={tag} property="article:tag" content={tag} />
+        ))}
 
       {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />
@@ -111,12 +134,7 @@ export const SEOHead = ({
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={ogImageAbsolute} />
-      {image.endsWith("/podcast/og-podcast.png") && (
-        <meta
-          name="twitter:image:alt"
-          content="VANO Podcast — founders, on the record. Hosted by Ayush Puri and Michael Okocha."
-        />
-      )}
+      {alt && <meta name="twitter:image:alt" content={alt} />}
 
       {/* Structured data */}
       {jsonLdArray.map((schema, i) => (

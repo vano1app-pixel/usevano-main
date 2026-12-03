@@ -13,11 +13,36 @@ export const SHOW = {
   amazon:
     "https://music.amazon.com/podcasts/f35fd03a-4570-4d5b-b708-32d37c1cd6c1/vano-podcast",
   feed: "https://anchor.fm/s/11429ec5c/podcast/rss",
+  genres: ["Business", "Entrepreneurship"],
+  shareImage: "/podcast/og-podcast-v2.png",
 };
+export const SHOW_KEYWORDS = [
+  "VANO Podcast",
+  "Irish founder podcast",
+  "Irish startup podcast",
+  "Irish business podcast",
+  "podcasts in Ireland",
+  "Galway podcast",
+  "founder interviews",
+  "startup stories Ireland",
+  "entrepreneurship podcast",
+  "young founders Ireland",
+  "be a podcast guest Ireland",
+  "Ayush Puri",
+  "Michael Okocha",
+];
 export const BOOKING = { whatsapp: "353899817111" };
 export const CONTACT = {
   linkedin: "https://www.linkedin.com/in/ayush-puri-4b88b8357/",
 };
+export const HOSTS = [
+  {
+    id: `${ORIGIN}/about#ayush-puri`,
+    name: "Ayush Puri",
+    sameAs: [CONTACT.linkedin],
+  },
+  { id: `${ORIGIN}/about#michael-okocha`, name: "Michael Okocha", sameAs: [] },
+];
 export const PLATFORMS = [
   {
     name: "Spotify",
@@ -67,7 +92,9 @@ export type Episode = {
   duration: string;
   spotifyId: string;
   youtubeId?: string;
+  youtubeUploaded?: string;
   youtubeAgeRestricted?: boolean;
+  imageSize?: [number, number];
   companyUrl?: string;
   image: string;
   description: string;
@@ -88,6 +115,7 @@ export const EPISODES: Episode[] = [
     duration: "PT1H7M51S",
     spotifyId: "7cIHtNpJ5ha3JSI0hBPA5m",
     youtubeId: "k9NCtbFwnNM",
+    youtubeUploaded: "2026-11-18T16:13:02-08:00",
     image: "/podcast/ep06.jpg",
     description:
       "Jonathan Lane, CEO of BranchAI, joins Ayush and Michael to talk about building a study companion for secondary school students with dyslexia, caring about the problem you solve, and finding a purpose beyond profit.",
@@ -117,8 +145,10 @@ export const EPISODES: Episode[] = [
     duration: "PT44M11S",
     spotifyId: "0j8s4tswMxcj7ser5JdGYF",
     youtubeId: "pmXtzuVYctw",
+    youtubeUploaded: "2026-11-02T16:23:28-08:00",
     youtubeAgeRestricted: true,
     image: "/podcast/ep05.png",
+    imageSize: [1672, 941],
     description:
       "Frank Forde joins VANO Podcast to discuss building Saudade & Sláinte Irish Whiskey: the Irish-Brazilian love story behind the brand, its target market, marketing, pricing and the challenges of starting a whiskey business.",
     topics: [
@@ -166,6 +196,7 @@ export const EPISODES: Episode[] = [
     duration: "PT58M12S",
     spotifyId: "3sJHxzaGcY8VC0ZYgvQYQ0",
     youtubeId: "VtugPHTEOXo",
+    youtubeUploaded: "2026-10-22T13:01:41-07:00",
     image: "/podcast/ep04.jpg",
     description:
       "Jack Garvey joins Ayush and Michael to talk about building Ganzy, selling to Americans from Ireland, AI tools and the pull of San Francisco.",
@@ -201,6 +232,7 @@ export const EPISODES: Episode[] = [
     duration: "PT1H24M50S",
     spotifyId: "30uFSwmdO6rmQDSgJz7fyT",
     youtubeId: "Xx-27DEZGzI",
+    youtubeUploaded: "2026-10-22T05:00:32-07:00",
     image: "/podcast/ep03.jpg",
     description:
       "The CEO and CTO of Kríos join the show from Cork for a conversation about ambition, vibe coding, creativity, books and building with AI.",
@@ -248,6 +280,7 @@ export const EPISODES: Episode[] = [
     duration: "PT1H10M7S",
     spotifyId: "32VJeQVWnjK1sg4YT241E5",
     youtubeId: "p2t0pcmo-HA",
+    youtubeUploaded: "2026-10-21T12:46:09-07:00",
     image: "/podcast/ep02.jpg",
     description:
       "A young entrepreneur from Cork on the habits and discipline behind balancing business, boxing and college while working towards bigger goals.",
@@ -275,6 +308,7 @@ export const EPISODES: Episode[] = [
     duration: "PT1H12M41S",
     spotifyId: "3nfizITYLmvT1w55LiDF7h",
     youtubeId: "_4a5ArpjuU8",
+    youtubeUploaded: "2026-10-21T11:40:33-07:00",
     image: "/podcast/ep01.jpg",
     description:
       "The first conversation. Ayush introduces the original VANO venture, its early pivots and the experience of building a startup as a student in Galway.",
@@ -381,17 +415,123 @@ export const formatDate = (date: string) =>
   });
 export const contactUrl = (format: string) =>
   `https://wa.me/${BOOKING.whatsapp}?text=${encodeURIComponent(`Hi VANO Podcast — I’d like to discuss a ${format} episode. My name and business: `)}`;
+const SHOW_ID = `${ORIGIN}/#show`;
+const ORG_ID = `${ORIGIN}/#organization`;
+const SITE_ID = `${ORIGIN}/#website`;
+const hostRefs = () => HOSTS.map((h) => ({ "@id": h.id }));
+export const episodeGuests = (e: Episode) => e.guest.split(" & ");
+export const episodeKeywords = (e: Episode) => [
+  ...episodeGuests(e),
+  ...(e.company ? [e.company] : []),
+  ...e.topics,
+];
+export const GUEST_KEYWORDS = [
+  ...new Set(
+    EPISODES.flatMap((e) => [
+      ...episodeGuests(e),
+      ...(e.company ? [e.company] : []),
+    ]),
+  ),
+];
+export function hostSchemas() {
+  return HOSTS.map((h) => ({
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "@id": h.id,
+    name: h.name,
+    jobTitle: "Podcast co-host",
+    url: ORIGIN + "/about",
+    worksFor: { "@id": ORG_ID },
+    workLocation: { "@type": "Place", name: SHOW.city },
+    sameAs: h.sameAs.length ? h.sameAs : undefined,
+  }));
+}
+export function organizationSchema() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": ORG_ID,
+    name: SHOW.name,
+    url: ORIGIN + "/",
+    description: SHOW.tagline,
+    logo: {
+      "@type": "ImageObject",
+      url: ORIGIN + "/podcast/show.jpg",
+      width: 640,
+      height: 640,
+    },
+    image: ORIGIN + SHOW.shareImage,
+    founder: hostRefs(),
+    areaServed: "IE",
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Galway",
+      addressRegion: "County Galway",
+      addressCountry: "IE",
+    },
+    contactPoint: {
+      "@type": "ContactPoint",
+      contactType: "guest bookings",
+      url: ORIGIN + "/contact",
+      availableLanguage: "English",
+    },
+    sameAs: [
+      SHOW.spotify,
+      SHOW.apple,
+      SHOW.youtube,
+      SHOW.amazon,
+      SHOW.instagram,
+    ],
+  };
+}
+export function websiteSchema() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": SITE_ID,
+    name: SHOW.name,
+    alternateName: "The VANO Podcast",
+    url: ORIGIN + "/",
+    description: SHOW.tagline,
+    inLanguage: "en-IE",
+    publisher: { "@id": ORG_ID },
+    about: { "@id": SHOW_ID },
+  };
+}
+function guestSchemas(e: Episode) {
+  return episodeGuests(e).map((name) => {
+    const host = HOSTS.find((h) => h.name === name);
+    if (host) return { "@id": host.id };
+    const profiles = e.links
+      .filter((l) => l.label.startsWith(name))
+      .map((l) => l.url);
+    return {
+      "@type": "Person",
+      name,
+      worksFor: e.company
+        ? { "@type": "Organization", name: e.company, url: e.companyUrl }
+        : undefined,
+      sameAs: profiles.length ? profiles : undefined,
+    };
+  });
+}
 export function episodeSchema(e: Episode) {
+  const url = `${ORIGIN}/episodes/${e.slug}`;
   return {
     "@context": "https://schema.org",
     "@type": "PodcastEpisode",
-    "@id": `${ORIGIN}/episodes/${e.slug}#episode`,
+    "@id": `${url}#episode`,
     name: e.title,
     description: e.description,
     episodeNumber: e.number,
     datePublished: e.date,
     timeRequired: e.duration,
-    url: `${ORIGIN}/episodes/${e.slug}`,
+    duration: e.duration,
+    inLanguage: "en-IE",
+    isAccessibleForFree: true,
+    keywords: episodeKeywords(e).join(", "),
+    url,
+    mainEntityOfPage: url,
     image: `${ORIGIN}${e.image}`,
     sameAs: [
       episodeUrl(e),
@@ -400,29 +540,60 @@ export function episodeSchema(e: Episode) {
         : []),
     ],
     partOfSeries: {
-      "@id": `${ORIGIN}/#show`,
+      "@id": SHOW_ID,
       "@type": "PodcastSeries",
       name: SHOW.name,
     },
+    author: hostRefs(),
+    publisher: { "@id": ORG_ID },
     about: e.company
       ? { "@type": "Organization", name: e.company, url: e.companyUrl }
       : undefined,
+    mentions: guestSchemas(e),
+    audio: {
+      "@type": "AudioObject",
+      name: e.title,
+      embedUrl: `https://open.spotify.com/embed/episode/${e.spotifyId}`,
+      url: episodeUrl(e),
+      duration: e.duration,
+    },
+    video:
+      e.youtubeId && e.youtubeUploaded
+        ? {
+            "@type": "VideoObject",
+            name: `${e.title} — ${SHOW.name} episode ${e.number}`,
+            description: e.description,
+            thumbnailUrl: `${ORIGIN}${e.image}`,
+            uploadDate: e.youtubeUploaded,
+            duration: e.duration,
+            embedUrl: `https://www.youtube.com/embed/${e.youtubeId}`,
+            url: `https://www.youtube.com/watch?v=${e.youtubeId}`,
+          }
+        : undefined,
   };
 }
 export function seriesSchema() {
   return {
     "@context": "https://schema.org",
     "@type": "PodcastSeries",
-    "@id": `${ORIGIN}/#show`,
+    "@id": SHOW_ID,
     name: SHOW.name,
     url: ORIGIN + "/",
     description: SHOW.tagline,
     inLanguage: "en-IE",
     image: ORIGIN + "/podcast/show.jpg",
-    author: [
-      { "@type": "Person", name: "Ayush Puri", sameAs: CONTACT.linkedin },
-      { "@type": "Person", name: "Michael Okocha" },
-    ],
+    webFeed: SHOW.feed,
+    genre: SHOW.genres,
+    keywords: SHOW_KEYWORDS.join(", "),
+    isAccessibleForFree: true,
+    startDate: EPISODES[EPISODES.length - 1].date,
+    author: HOSTS.map((h) => ({
+      "@type": "Person",
+      "@id": h.id,
+      name: h.name,
+      sameAs: h.sameAs.length ? h.sameAs : undefined,
+    })),
+    publisher: { "@id": ORG_ID },
     locationCreated: { "@type": "Place", name: SHOW.city },
     sameAs: [
       SHOW.spotify,
