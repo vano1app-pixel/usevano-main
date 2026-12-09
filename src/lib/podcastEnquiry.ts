@@ -2,14 +2,16 @@ import { BOOKING } from "../content/podcast.js";
 
 export const RECORDING_OPTIONS = [
   {
-    value: "digital",
-    label: "Digital",
-    detail: "Join by video call, from anywhere.",
-  },
-  {
     value: "in_person",
     label: "In person",
-    detail: "Sit down with us in Galway.",
+    detail: "Sit down with us in Galway. Best for the video and your clips.",
+    badge: "Recommended",
+  },
+  {
+    value: "digital",
+    label: "Video call",
+    detail: "Can’t get to Galway? Join from anywhere.",
+    badge: "",
   },
 ] as const;
 export type RecordingFormat = (typeof RECORDING_OPTIONS)[number]["value"];
@@ -35,7 +37,7 @@ export type PodcastEnquiry = {
   consent: boolean;
 };
 export const EMPTY_ENQUIRY: PodcastEnquiry = {
-  format: "",
+  format: "in_person",
   preferredDate: "",
   backupDate: "",
   timeOfDay: "any",

@@ -268,7 +268,7 @@ export function GuestInvite() {
       </div>
       <div>
         <p>
-          Tell us what you’re working on. Record remotely or join us in Galway.
+          Tell us what you’re working on. Come sit down with us in Galway, or join by video call if you can’t travel.
           Start a conversation about your episode, your business and the clips
           that come from it.
         </p>
@@ -295,7 +295,7 @@ const GUEST_PERKS = [
   },
   {
     title: "About 40 minutes",
-    detail: "Video call from anywhere, or in person in Galway.",
+    detail: "In person in Galway, or by video call if you can’t travel.",
   },
 ];
 export function GuestPerks() {
@@ -907,8 +907,8 @@ export function NotePage() {
         <p>
           Watch more <Link to="/episodes">Irish founder interviews</Link>,
           explore <Link to="/clips">podcast clips</Link>, or{" "}
-          <Link to="/contact">apply to be a podcast guest</Link>. Record
-          digitally from anywhere or join us in person in Galway, Ireland.
+          <Link to="/contact">apply to be a podcast guest</Link>. Record in
+          person with us in Galway, Ireland, or by video call from anywhere.
         </p>
         <h2>Sources</h2>
         <div className="vp-guest-links">

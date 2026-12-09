@@ -146,7 +146,6 @@
   border-radius: 50%;
   background: var(--vp-sage);
   margin-right: 8px;
-  vertical-align: middle;
 }
 .vp-hero {
   display: grid;
@@ -2455,4 +2454,19 @@
 }
 .vp-enquiry-success .vp-enquiry-wa + .vp-text-link {
   display: flex;
+}
+
+.vp-recording-badge {
+  display: block;
+  width: fit-content;
+  margin: 0.4em 0 0.1em;
+  padding: 0.1em 0.5em;
+  border-radius: 999px;
+  background: var(--vp-sage);
+  color: var(--vp-paper);
+  font-size: 0.7em;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
 }

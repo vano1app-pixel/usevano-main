@@ -11,7 +11,7 @@ function open() {
     </MemoryRouter>,
   );
 }
-function fill(format = "Digital") {
+function fill(format = "Video call") {
   fireEvent.click(screen.getByRole("radio", { name: new RegExp(format, "i") }));
   fireEvent.change(screen.getByLabelText("First choice"), {
     target: {
@@ -48,15 +48,13 @@ describe("guest enquiry form", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Request my episode" }),
     );
-    expect(
-      screen.getByText("Choose digital or in person."),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: /digital/i })).toHaveFocus();
+    expect(screen.getByRole("radio", { name: /in person/i })).toBeChecked();
+    expect(screen.getByLabelText(/First choice/)).toHaveFocus();
     expect(screen.getByRole("form")).toHaveAttribute("method", "post");
     expect(screen.getByRole("form")).toHaveAttribute("action", "/contact");
     expect(fetchMock).not.toHaveBeenCalled();
   });
-  it.each(["Digital", "In person"])(
+  it.each(["Video call", "In person"])(
     "submits %s and only then acknowledges the enquiry",
     async (format) => {
       let finish: (v: unknown) => void;
@@ -77,7 +75,7 @@ describe("guest enquiry form", () => {
       fireEvent.submit(screen.getByRole("form"));
       expect(fetchMock).toHaveBeenCalledTimes(1);
       expect(JSON.parse(fetchMock.mock.calls[0][1].body).format).toBe(
-        format === "Digital" ? "digital" : "in_person",
+        format === "Video call" ? "digital" : "in_person",
       );
       finish!({
         status: 202,
