@@ -22,6 +22,23 @@ const OPERATIONAL = new Set([
   "safety",
   "helper-terms",
 ]);
+// 10 Dec 2026 (Ayush): the web booking product is retired. Nobody has signed in
+// since 29 July and its background jobs are off. On the web only the legal pages
+// and the sign-in return still open; every other old URL goes to the podcast.
+// The packaged native app is unaffected.
+const STILL_ON_WEB = new Set([
+  "auth",
+  "privacy",
+  "terms",
+  "cover",
+  "safety",
+  "helper-terms",
+]);
+export function isRetiredWebPath(path: string): boolean {
+  const first = path.split("/").filter(Boolean)[0];
+  return OPERATIONAL.has(first) && !STILL_ON_WEB.has(first);
+}
+
 export function isLegacyOperationalPath(path: string): boolean {
   return OPERATIONAL.has(path.split("/").filter(Boolean)[0]);
 }
