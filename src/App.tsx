@@ -3,6 +3,7 @@ import { Navigate, useLocation } from "react-router-dom";
 import {
   isLegacyAuthReturn,
   isLegacyOperationalPath,
+  isRetiredWebPath,
 } from "@/lib/podcastRoutes";
 import { isNativeApp } from "@/lib/platform";
 import PodcastSite from "./pages/PodcastSite";
@@ -14,6 +15,9 @@ export default function App() {
   const { pathname, search, hash } = useLocation();
   if (!isNativeApp() && isLegacyAuthReturn(pathname, search, hash)) {
     return <Navigate to={`/auth${search}${hash}`} replace />;
+  }
+  if (!isNativeApp() && isRetiredWebPath(pathname)) {
+    return <Navigate to="/" replace />;
   }
   return isNativeApp() || isLegacyOperationalPath(pathname) ? (
     <Suspense fallback={<div role="status">Opening VANO…</div>}>
